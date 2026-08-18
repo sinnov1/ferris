@@ -1,7 +1,6 @@
 use poise::serenity_prelude::{ChannelId, Context, GuildId, UserId};
 use songbird::{Songbird, get};
 
-
 // TODO: Make the bot say that it is already in the voice channel if it is already connected.
 pub async fn join_voice_channel(
     serenity_ctx: &Context,
@@ -23,7 +22,7 @@ pub async fn join_voice_channel(
     let manager: std::sync::Arc<Songbird> = get(serenity_ctx)
         .await
         .ok_or_else(|| "Songbird voice client not initialized.".to_string())?;
-    
+
     manager
         .join(guild_id, channel_id)
         .await

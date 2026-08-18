@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 dotenvy = "0.15.7"
-poise = "0.6.1"
+poise = "0.6.2"
 serenity = "0.12.5"
-songbird = "0.5.0"
-tokio = { version = "1.49.0", features = ["macros", "rt-multi-thread"] }
+songbird = "0.6.0"
+tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread"] }

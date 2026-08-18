@@ -11,19 +11,21 @@ use songbird::SerenityInit;
 use crate::commands::math::*;
 use crate::commands::voice::*;
 
+use poise::Context;
+
 type Error = Box<dyn std::error::Error + Send + Sync>;
 pub struct Data;
 
-type PoiseContext<'a> = poise::Context<'a, Data, Error>;
+type PoiseContext<'a> = Context<'a, Data, Error>;
 
-#[poise::command(prefix_command)]
+#[poise::command(slash_command)]
 async fn ping(ctx: PoiseContext<'_>) -> Result<(), Error> {
     ctx.say("Pong!").await?;
     Ok(())
 }
 
-#[poise::command(prefix_command)]
-pub async fn math(ctx: PoiseContext<'_>, a: i32, op: String, b: i32) -> Result<(), Error> {
+#[poise::command(slash_command)]
+async fn math(ctx: PoiseContext<'_>, a: i32, op: String, b: i32) -> Result<(), Error> {
     let parts = vec![a.to_string(), op, b.to_string()];
     let parts: Vec<&str> = parts.iter().map(|s| s.as_str()).collect();
 
@@ -35,8 +37,8 @@ pub async fn math(ctx: PoiseContext<'_>, a: i32, op: String, b: i32) -> Result<(
     Ok(())
 }
 
-#[poise::command(prefix_command, guild_only)]
-pub async fn join(ctx: PoiseContext<'_>) -> Result<(), Error> {
+#[poise::command(slash_command, guild_only)]
+async fn join(ctx: PoiseContext<'_>) -> Result<(), Error> {
     let serenity_ctx = ctx.serenity_context();
     let guild_id = ctx.guild_id().unwrap();
     let user_id = ctx.author().id;
@@ -53,8 +55,8 @@ pub async fn join(ctx: PoiseContext<'_>) -> Result<(), Error> {
     Ok(())
 }
 
-#[poise::command(prefix_command, guild_only)]
-pub async fn leave(ctx: PoiseContext<'_>) -> Result<(), Error> {
+#[poise::command(slash_command, guild_only)]
+async fn leave(ctx: PoiseContext<'_>) -> Result<(), Error> {
     let serenity_ctx = ctx.serenity_context();
     let guild_id = ctx.guild_id().unwrap();
 
@@ -72,7 +74,7 @@ pub async fn leave(ctx: PoiseContext<'_>) -> Result<(), Error> {
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
-    dotenv().ok().expect("Could not load .env file");
+    dotenv().ok();
     let token = env::var("DISCORD_TOKEN").expect("Expected a token in the environment");
 
     let intents = GatewayIntents::GUILD_MESSAGES
@@ -84,14 +86,13 @@ async fn main() -> Result<(), Error> {
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: vec![join(), leave(), ping(), math()],
-            prefix_options: poise::PrefixFrameworkOptions {
-                prefix: Some("!".into()),
-                ..Default::default()
-            },
             ..Default::default()
         })
-        .setup(|_ctx, ready, _framework| {
+        .setup(|ctx, ready, framework| {
             Box::pin(async move {
+                let guild_id = GuildId::new(env::var("GUILD_ID")?.parse::<u64>()?);
+                poise::builtins::register_in_guild(ctx, &framework.options().commands, guild_id)
+                    .await?;
                 println!("{} is connected!", ready.user.name);
                 Ok(Data)
             })

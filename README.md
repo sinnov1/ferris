@@ -11,8 +11,8 @@ Stop audio playback
 Skip current audio track  
 Queue audio tracks  
 Display current queue of audio tracks  
-Moderation commands (kick, ban, mute, etc.)
-
+Moderation commands (kick, ban, mute, etc.)  
+TTS support
 
 ### Maybe TODO
 AI API integration for chat responses

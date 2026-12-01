@@ -7,7 +7,6 @@ edition = "2024"
 dotenvy = "0.15.7"
 poise = "0.6.2"
 reqwest = "0.12"
-serenity = "0.12.5"
 songbird = { version = "0.6.0", features = ["builtin-queue"] }
 symphonia = { version = "0.5", features = ["aac", "mp3", "isomp4", "alac"] }
 tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread"] }

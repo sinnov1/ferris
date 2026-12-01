@@ -1,8 +1,15 @@
+use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
 
-use songbird::input::{Compose, YoutubeDl};
+use async_trait::async_trait;
+use poise::serenity_prelude::{ChannelId, Http};
+use songbird::input::{
+    AudioStream, AudioStreamError, AuxMetadata, ChildContainer, Compose, Input, YoutubeDl,
+};
 use songbird::tracks::{PlayMode, Track};
+use songbird::{Event, EventContext, EventHandler, TrackEvent};
+use symphonia::core::io::{MediaSource, ReadOnlySource};
 
 use super::voice::{author_voice_channel, current_call, join_author_channel};
 use crate::{Context, Error};
@@ -34,6 +41,86 @@ pub fn format_duration(d: Duration) -> String {
     }
 }
 
+/// yt-dlp format selection: prefer Opus audio (WebM), which streams without seeking and
+/// needs no re-encoding, then any audio-only format.
+const YTDLP_FORMAT: &str = "ba[acodec=opus]/ba[abr>0][vcodec=none]/best";
+
+/// Streams a video's audio by running `yt-dlp -o -` and reading its output.
+///
+/// songbird's own `YoutubeDl` input only asks yt-dlp for the media URL and then downloads
+/// it itself, which YouTube often rejects (HTTP 403), so the track silently ends right
+/// away. Letting yt-dlp do the download avoids that. The process only starts when the
+/// track is about to play, so queued tracks don't download in the background.
+struct YtDlpStream {
+    url: String,
+    metadata: AuxMetadata,
+}
+
+#[async_trait]
+impl Compose for YtDlpStream {
+    fn create(&mut self) -> Result<AudioStream<Box<dyn MediaSource>>, AudioStreamError> {
+        let child = Command::new("yt-dlp")
+            .args([
+                "--quiet",
+                "--no-playlist",
+                "-f",
+                YTDLP_FORMAT,
+                "-o",
+                "-",
+                "--",
+            ])
+            .arg(&self.url)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            // Let yt-dlp's errors show up in the bot's console.
+            .stderr(Stdio::inherit())
+            .spawn()
+            .map_err(|e| AudioStreamError::Fail(format!("couldn't run yt-dlp: {e}").into()))?;
+        Ok(AudioStream {
+            input: Box::new(ReadOnlySource::new(ChildContainer::from(child))),
+        })
+    }
+
+    async fn create_async(
+        &mut self,
+    ) -> Result<AudioStream<Box<dyn MediaSource>>, AudioStreamError> {
+        Err(AudioStreamError::Unsupported)
+    }
+
+    fn should_create_async(&self) -> bool {
+        false
+    }
+
+    async fn aux_metadata(&mut self) -> Result<AuxMetadata, AudioStreamError> {
+        Ok(self.metadata.clone())
+    }
+}
+
+/// Posts in the text channel when a track fails to play, instead of failing silently.
+struct ReportTrackError {
+    http: Arc<Http>,
+    channel_id: ChannelId,
+}
+
+#[async_trait]
+impl EventHandler for ReportTrackError {
+    async fn act(&self, ctx: &EventContext<'_>) -> Option<Event> {
+        if let EventContext::Track(tracks) = ctx {
+            for (state, handle) in *tracks {
+                if let PlayMode::Errored(e) = &state.playing {
+                    let info = handle.data::<TrackInfo>();
+                    eprintln!("Track {} failed: {e}", info.url);
+                    let msg = format!("Couldn't play {}: {e}", info.describe());
+                    if let Err(e) = self.channel_id.say(&self.http, msg).await {
+                        eprintln!("Couldn't report track error: {e}");
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
 /// Play audio from a YouTube link, or add it to the queue if something is playing.
 #[poise::command(slash_command, guild_only)]
 pub async fn play(
@@ -61,8 +148,9 @@ pub async fn play(
     let info = Arc::new(TrackInfo {
         title: metadata
             .title
+            .clone()
             .unwrap_or_else(|| "Unknown title".to_string()),
-        url: metadata.source_url.unwrap_or(url),
+        url: metadata.source_url.clone().unwrap_or(url),
         duration: metadata.duration,
     });
 
@@ -71,11 +159,25 @@ pub async fn play(
         Err(_) => join_author_channel(ctx).await?,
     };
 
+    let stream = YtDlpStream {
+        url: info.url.clone(),
+        metadata,
+    };
     let position = {
         let mut handler = call.lock().await;
-        handler
-            .enqueue(Track::new_with_data(source.into(), info.clone()))
+        let track = handler
+            .enqueue(Track::new_with_data(
+                Input::Lazy(Box::new(stream)),
+                info.clone(),
+            ))
             .await;
+        track.add_event(
+            Event::Track(TrackEvent::Error),
+            ReportTrackError {
+                http: ctx.serenity_context().http.clone(),
+                channel_id: ctx.channel_id(),
+            },
+        )?;
         handler.queue().len()
     };
 

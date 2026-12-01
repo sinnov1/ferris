@@ -1,17 +1,77 @@
 # ferris
 A discord bot written in rust
 
-### Requirements
-Music playback (`/play`) needs [yt-dlp](https://github.com/yt-dlp/yt-dlp) installed and on your `PATH`.
+## Setup
 
-### Music commands
-- `/play <url>`: play a YouTube link, or add it to the queue (joins your voice channel if needed)
-- `/pause`, `/resume`: pause or resume the current track
-- `/skip`: skip the current track
-- `/stop`: stop playback and clear the queue
-- `/queue`: show what's playing and what's next
+### Prerequisites
+- [Rust](https://rustup.rs/) (edition 2024, so Rust 1.85 or newer)
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) on your `PATH`, used by `/play` to look up and stream YouTube audio
+- The Opus audio library and `pkg-config`, needed to build the voice support
 
-### TODO
+On macOS with Homebrew:
+
+```sh
+brew install opus pkg-config yt-dlp
+brew install cmake   # optional: only needed if the build can't find a system Opus and compiles its own
+```
+
+On Debian or Ubuntu:
+
+```sh
+sudo apt install libopus-dev pkg-config cmake
+# then install yt-dlp, e.g. `pipx install yt-dlp`
+```
+
+### Configuration
+Create a `.env` file in the project root (it is ignored by git):
+
+```env
+DISCORD_TOKEN=your-bot-token
+GUILD_ID=123456789012345678
+```
+
+- `DISCORD_TOKEN`: the bot token from the [Discord Developer Portal](https://discord.com/developers/applications).
+- `GUILD_ID`: the ID of the server to register the slash commands in (enable Developer Mode in Discord, then right-click the server and choose "Copy Server ID"). Commands are registered to this one server only, so they show up right away.
+
+When inviting the bot, give it the `bot` and `applications.commands` scopes, plus the Connect and Speak permissions for voice.
+
+### Running
+
+```sh
+cargo run
+```
+
+The Makefile also has `make format`, `make lint`, `make test` and `make run`.
+
+## Commands
+
+### General
+| Command | Arguments | Description |
+| --- | --- | --- |
+| `/ping` | none | Check that the bot is alive. Replies "Pong!". |
+| `/math <a> <op> <b>` | `a`: integer, `op`: one of `+`, `-`, `×`, `÷`, `b`: integer | Do simple integer math. Division rounds toward zero. Errors on division by zero or if the result doesn't fit in a 32-bit integer. |
+
+### Voice
+These only work in a server.
+
+| Command | Arguments | Description |
+| --- | --- | --- |
+| `/join` | none | Join the voice channel you're in (or move to it). |
+| `/leave` | none | Leave the voice channel and clear the music queue. |
+
+### Music
+These only work in a server. You need to be in a voice channel for `/play` if the bot isn't connected yet.
+
+| Command | Arguments | Description |
+| --- | --- | --- |
+| `/play <url>` | `url`: a YouTube link starting with `http://` or `https://` | Play the video's audio, or add it to the queue if something is already playing. Joins your voice channel if needed. |
+| `/pause` | none | Pause the current track. |
+| `/resume` | none | Resume the paused track. |
+| `/skip` | none | Skip the current track. |
+| `/stop` | none | Stop playback and clear the queue. The bot stays in the channel. |
+| `/queue` | none | Show what's playing and the next 10 tracks. |
+
+## TODO
 ~~Join channels when commanded to do so~~  
 ~~Leave channels when commanded to do so~~  
 ~~Play audio from YouTube links~~  

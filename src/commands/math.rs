@@ -1,3 +1,4 @@
+use crate::logging::reply;
 use crate::{Context, Error};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, poise::ChoiceParameter)]
@@ -34,7 +35,7 @@ pub async fn math(
     #[description = "Second number"] b: i32,
 ) -> Result<(), Error> {
     let result = compute(a, op, b)?;
-    ctx.say(result.to_string()).await?;
+    reply(ctx, result.to_string()).await?;
     Ok(())
 }
 

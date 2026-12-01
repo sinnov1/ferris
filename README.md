@@ -43,6 +43,17 @@ cargo run
 
 Warnings and errors (for example a voice connection or yt-dlp failure) are printed to the console. If a track can't be played, the bot also says why in the channel where `/play` was used.
 
+### Logs
+
+Every command and every reply is logged to the console and to a daily file in `logs/` (for example `logs/ferris.log.2026-12-01`), with who ran it, the server and channel, and the arguments:
+
+```
+INFO ferris::logging: command /play url:https://youtu.be/... user="sindre (1234)" place="My server / #music"
+INFO ferris::logging: reply "Now playing ..." user="sindre (1234)" command=play
+```
+
+Error replies (for example "Division by zero.") are logged as `error reply`, and messages the bot posts on its own, such as playback errors, as `message`. Follow along with `tail -f logs/ferris.log.*`.
+
 The Makefile also has `make format`, `make lint`, `make test` and `make run`.
 
 ## Commands

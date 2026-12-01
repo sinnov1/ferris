@@ -1,4 +1,5 @@
 mod commands;
+mod logging;
 
 use std::env;
 
@@ -17,11 +18,9 @@ pub struct Data {
 #[tokio::main]
 async fn main() -> Result<(), Error> {
     dotenv().ok();
-    // Print warnings and errors from songbird and serenity (e.g. voice or playback failures),
-    // which are otherwise silently dropped.
-    tracing_subscriber::fmt()
-        .with_max_level(tracing_subscriber::filter::LevelFilter::WARN)
-        .init();
+    // Log commands and replies to the console and logs/, plus warnings from songbird and
+    // serenity (e.g. voice or playback failures), which are otherwise silently dropped.
+    let _log_guard = logging::init();
     let token = env::var("DISCORD_TOKEN").expect("Expected a token in the environment");
 
     // Slash commands don't need message intents. GUILDS and GUILD_VOICE_STATES keep the
@@ -31,6 +30,8 @@ async fn main() -> Result<(), Error> {
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: commands::all(),
+            pre_command: |ctx| Box::pin(async move { logging::log_command(ctx) }),
+            on_error: |error| Box::pin(logging::on_error(error)),
             ..Default::default()
         })
         .setup(|ctx, ready, framework| {
@@ -38,7 +39,7 @@ async fn main() -> Result<(), Error> {
                 let guild_id = GuildId::new(env::var("GUILD_ID")?.parse::<u64>()?);
                 poise::builtins::register_in_guild(ctx, &framework.options().commands, guild_id)
                     .await?;
-                println!("{} is connected!", ready.user.name);
+                tracing::info!("{} is connected!", ready.user.name);
                 Ok(Data {
                     http_client: reqwest::Client::new(),
                 })

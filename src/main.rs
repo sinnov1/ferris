@@ -17,6 +17,11 @@ pub struct Data {
 #[tokio::main]
 async fn main() -> Result<(), Error> {
     dotenv().ok();
+    // Print warnings and errors from songbird and serenity (e.g. voice or playback failures),
+    // which are otherwise silently dropped.
+    tracing_subscriber::fmt()
+        .with_max_level(tracing_subscriber::filter::LevelFilter::WARN)
+        .init();
     let token = env::var("DISCORD_TOKEN").expect("Expected a token in the environment");
 
     // Slash commands don't need message intents. GUILDS and GUILD_VOICE_STATES keep the

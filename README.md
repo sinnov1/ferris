@@ -5,13 +5,13 @@ A discord bot written in rust
 
 ### Prerequisites
 - [Rust](https://rustup.rs/) (edition 2024, so Rust 1.85 or newer)
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) on your `PATH`, used by `/play` to look up and stream YouTube audio
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) on your `PATH`, used by `/play` to look up and stream YouTube audio. Keep it up to date (`brew upgrade yt-dlp` or `pipx upgrade yt-dlp`), since YouTube changes often break older versions. Recent yt-dlp versions also need [Deno](https://deno.com/) installed for YouTube.
 - The Opus audio library and `pkg-config`, needed to build the voice support
 
 On macOS with Homebrew:
 
 ```sh
-brew install opus pkg-config yt-dlp
+brew install opus pkg-config yt-dlp deno
 brew install cmake   # optional: only needed if the build can't find a system Opus and compiles its own
 ```
 
@@ -40,6 +40,8 @@ When inviting the bot, give it the `bot` and `applications.commands` scopes, plu
 ```sh
 cargo run
 ```
+
+Warnings and errors (for example a voice connection or yt-dlp failure) are printed to the console. If a track can't be played, the bot also says why in the channel where `/play` was used.
 
 The Makefile also has `make format`, `make lint`, `make test` and `make run`.
 

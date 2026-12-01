@@ -4,9 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+async-trait = "0.1.92"
 dotenvy = "0.15.7"
 poise = "0.6.2"
 reqwest = "0.12"
 songbird = { version = "0.6.0", features = ["builtin-queue"] }
 symphonia = { version = "0.5", features = ["aac", "mp3", "isomp4", "alac"] }
 tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread"] }
+tracing-subscriber = "0.3.23"

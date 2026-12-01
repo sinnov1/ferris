@@ -56,6 +56,16 @@ Error replies (for example "Division by zero.") are logged as `error reply`, and
 
 The Makefile also has `make format`, `make lint`, `make test` and `make run`.
 
+## Contributing
+
+Changes are committed and pushed straight to `main`. A pre-push hook runs the same checks as CI (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`) and rejects the push if any of them fail. Turn it on once after cloning:
+
+```sh
+make hooks
+```
+
+This points git at the versioned hooks in `.githooks/`. Fix formatting with `make format`. In an emergency you can skip the checks with `git push --no-verify`, but CI still runs them on GitHub.
+
 ## Commands
 
 ### General

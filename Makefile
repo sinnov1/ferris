@@ -1,4 +1,4 @@
-.PHONY: all format lint test run
+.PHONY: all format lint test run hooks
 
 all: format lint test run
 
@@ -13,3 +13,6 @@ test:
 
 run:
 	cargo run
+
+hooks:
+	git config core.hooksPath .githooks

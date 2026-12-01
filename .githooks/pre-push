@@ -1,0 +1,15 @@
+#!/bin/sh
+# Blocks the push unless formatting, clippy and tests all pass (same checks as CI).
+# Install once per clone with `make hooks`. Skip in an emergency with `git push --no-verify`.
+set -e
+
+echo "pre-push: cargo fmt --check"
+cargo fmt --check
+
+echo "pre-push: cargo clippy"
+cargo clippy --quiet --all-targets -- -D warnings
+
+echo "pre-push: cargo test"
+cargo test --quiet
+
+echo "pre-push: all checks passed"

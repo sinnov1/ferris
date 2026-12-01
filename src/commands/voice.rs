@@ -4,6 +4,7 @@ use poise::serenity_prelude::{ChannelId, GuildId, Mentionable};
 use songbird::{Call, Songbird};
 use tokio::sync::Mutex;
 
+use crate::logging::reply;
 use crate::{Context, Error};
 
 /// The guild the command was used in.
@@ -58,14 +59,12 @@ pub async fn join(ctx: Context<'_>) -> Result<(), Error> {
     if let Ok(call) = current_call(ctx).await
         && call.lock().await.current_channel() == Some(channel_id.into())
     {
-        ctx.reply(format!("Already in {}.", channel_id.mention()))
-            .await?;
+        reply(ctx, format!("Already in {}.", channel_id.mention())).await?;
         return Ok(());
     }
 
     join_author_channel(ctx).await?;
-    ctx.reply(format!("Joined {}!", channel_id.mention()))
-        .await?;
+    reply(ctx, format!("Joined {}!", channel_id.mention())).await?;
     Ok(())
 }
 
@@ -83,6 +82,6 @@ pub async fn leave(ctx: Context<'_>) -> Result<(), Error> {
         .await
         .map_err(|e| format!("Failed to leave voice channel: {e}"))?;
 
-    ctx.reply("Left the channel.").await?;
+    reply(ctx, "Left the channel.").await?;
     Ok(())
 }

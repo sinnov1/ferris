@@ -12,6 +12,7 @@ use songbird::{Event, EventContext, EventHandler, TrackEvent};
 use symphonia::core::io::{MediaSource, ReadOnlySource};
 
 use super::voice::{author_voice_channel, current_call, join_author_channel};
+use crate::logging::reply;
 use crate::{Context, Error};
 
 /// Info about a queued track, attached to each track so /queue can show titles.
@@ -109,10 +110,11 @@ impl EventHandler for ReportTrackError {
             for (state, handle) in *tracks {
                 if let PlayMode::Errored(e) = &state.playing {
                     let info = handle.data::<TrackInfo>();
-                    eprintln!("Track {} failed: {e}", info.url);
+                    tracing::warn!("Track {} failed: {e}", info.url);
                     let msg = format!("Couldn't play {}: {e}", info.describe());
+                    crate::logging::log_channel_message(self.channel_id, &msg);
                     if let Err(e) = self.channel_id.say(&self.http, msg).await {
-                        eprintln!("Couldn't report track error: {e}");
+                        tracing::warn!("Couldn't report track error: {e}");
                     }
                 }
             }
@@ -182,14 +184,12 @@ pub async fn play(
     };
 
     if position == 1 {
-        ctx.reply(format!("Now playing {}", info.describe()))
-            .await?;
+        reply(ctx, format!("Now playing {}", info.describe())).await?;
     } else {
-        ctx.reply(format!(
-            "Queued {} at position {}",
-            info.describe(),
-            position
-        ))
+        reply(
+            ctx,
+            format!("Queued {} at position {}", info.describe(), position),
+        )
         .await?;
     }
     Ok(())
@@ -207,7 +207,7 @@ pub async fn pause(ctx: Context<'_>) -> Result<(), Error> {
         }
         handler.queue().pause()?;
     }
-    ctx.reply("Paused.").await?;
+    reply(ctx, "Paused.").await?;
     Ok(())
 }
 
@@ -223,7 +223,7 @@ pub async fn resume(ctx: Context<'_>) -> Result<(), Error> {
         }
         handler.queue().resume()?;
     }
-    ctx.reply("Resumed.").await?;
+    reply(ctx, "Resumed.").await?;
     Ok(())
 }
 
@@ -238,7 +238,7 @@ pub async fn stop(ctx: Context<'_>) -> Result<(), Error> {
         }
         handler.queue().stop();
     }
-    ctx.reply("Stopped playback and cleared the queue.").await?;
+    reply(ctx, "Stopped playback and cleared the queue.").await?;
     Ok(())
 }
 
@@ -252,7 +252,7 @@ pub async fn skip(ctx: Context<'_>) -> Result<(), Error> {
         handler.queue().skip()?;
         current.data::<TrackInfo>()
     };
-    ctx.reply(format!("Skipped {}", skipped.describe())).await?;
+    reply(ctx, format!("Skipped {}", skipped.describe())).await?;
     Ok(())
 }
 
@@ -270,7 +270,7 @@ pub async fn queue(ctx: Context<'_>) -> Result<(), Error> {
         .collect();
 
     let Some((now_playing, upcoming)) = tracks.split_first() else {
-        ctx.reply("The queue is empty.").await?;
+        reply(ctx, "The queue is empty.").await?;
         return Ok(());
     };
 
@@ -283,7 +283,7 @@ pub async fn queue(ctx: Context<'_>) -> Result<(), Error> {
     if upcoming.len() > MAX_SHOWN {
         msg.push_str(&format!("\n...and {} more", upcoming.len() - MAX_SHOWN));
     }
-    ctx.reply(msg).await?;
+    reply(ctx, msg).await?;
     Ok(())
 }
 

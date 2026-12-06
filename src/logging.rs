@@ -87,13 +87,34 @@ pub fn log_channel_message(channel_id: ChannelId, text: &str) {
 /// Logs command errors (which poise shows to the user as the reply), then lets poise's
 /// default handler report them.
 pub async fn on_error(error: poise::FrameworkError<'_, Data, Error>) {
-    if let poise::FrameworkError::Command { ctx, error, .. } = &error {
-        info!(
+    match &error {
+        poise::FrameworkError::Command { ctx, error, .. } => info!(
             user = %user(*ctx),
             command = %ctx.command().qualified_name,
             "error reply {:?}",
             error.to_string()
-        );
+        ),
+        // E.g. someone without Kick Members trying /kick, or the bot lacking a permission.
+        poise::FrameworkError::MissingUserPermissions {
+            ctx,
+            missing_permissions,
+            ..
+        } => info!(
+            user = %user(*ctx),
+            command = %ctx.command().qualified_name,
+            "denied: user lacks {}",
+            missing_permissions.map_or("unknown permissions".to_string(), |p| p.to_string())
+        ),
+        poise::FrameworkError::MissingBotPermissions {
+            ctx,
+            missing_permissions,
+            ..
+        } => info!(
+            user = %user(*ctx),
+            command = %ctx.command().qualified_name,
+            "denied: bot lacks {missing_permissions}"
+        ),
+        _ => {}
     }
     if let Err(e) = poise::builtins::on_error(error).await {
         error!("Error while handling error: {e}");

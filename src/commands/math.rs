@@ -27,7 +27,7 @@ pub fn compute(a: i32, op: Operator, b: i32) -> Result<i32, &'static str> {
 }
 
 /// Do some simple integer math.
-#[poise::command(slash_command)]
+#[poise::command(slash_command, category = "General")]
 pub async fn math(
     ctx: Context<'_>,
     #[description = "First number"] a: i32,

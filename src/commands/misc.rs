@@ -5,7 +5,7 @@ use crate::{Context, Error};
 pub const PONG: &str = "Pong!";
 
 /// Check that the bot is alive.
-#[poise::command(slash_command)]
+#[poise::command(slash_command, category = "General")]
 pub async fn ping(ctx: Context<'_>) -> Result<(), Error> {
     reply(ctx, PONG).await?;
     Ok(())

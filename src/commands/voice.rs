@@ -95,7 +95,7 @@ pub async fn leave_call(call: &mut Call) -> Result<String, Error> {
 }
 
 /// Join your voice channel.
-#[poise::command(slash_command, guild_only)]
+#[poise::command(slash_command, guild_only, category = "Voice")]
 pub async fn join(ctx: Context<'_>) -> Result<(), Error> {
     let author_channel = author_voice_channel(ctx)?;
     let bot_channel = match current_call(ctx).await {
@@ -116,7 +116,7 @@ pub async fn join(ctx: Context<'_>) -> Result<(), Error> {
 }
 
 /// Leave the voice channel and clear the music queue.
-#[poise::command(slash_command, guild_only)]
+#[poise::command(slash_command, guild_only, category = "Voice")]
 pub async fn leave(ctx: Context<'_>) -> Result<(), Error> {
     let call = current_call(ctx).await?;
     let text = leave_call(&mut *call.lock().await).await?;

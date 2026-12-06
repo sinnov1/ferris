@@ -242,7 +242,7 @@ pub fn queue_message(queue: &TrackQueue) -> String {
 }
 
 /// Play audio from a YouTube link, or add it to the queue if something is playing.
-#[poise::command(slash_command, guild_only)]
+#[poise::command(slash_command, guild_only, category = "Music")]
 pub async fn play(
     ctx: Context<'_>,
     #[description = "YouTube link"] url: String,
@@ -293,7 +293,7 @@ pub async fn play(
 }
 
 /// Pause the current track.
-#[poise::command(slash_command, guild_only)]
+#[poise::command(slash_command, guild_only, category = "Music")]
 pub async fn pause(ctx: Context<'_>) -> Result<(), Error> {
     let call = current_call(ctx).await?;
     let text = {
@@ -305,7 +305,7 @@ pub async fn pause(ctx: Context<'_>) -> Result<(), Error> {
 }
 
 /// Resume the paused track.
-#[poise::command(slash_command, guild_only)]
+#[poise::command(slash_command, guild_only, category = "Music")]
 pub async fn resume(ctx: Context<'_>) -> Result<(), Error> {
     let call = current_call(ctx).await?;
     let text = {
@@ -317,7 +317,7 @@ pub async fn resume(ctx: Context<'_>) -> Result<(), Error> {
 }
 
 /// Stop playback and clear the queue.
-#[poise::command(slash_command, guild_only)]
+#[poise::command(slash_command, guild_only, category = "Music")]
 pub async fn stop(ctx: Context<'_>) -> Result<(), Error> {
     let call = current_call(ctx).await?;
     let text = stop_queue(call.lock().await.queue())?;
@@ -326,7 +326,7 @@ pub async fn stop(ctx: Context<'_>) -> Result<(), Error> {
 }
 
 /// Skip the current track.
-#[poise::command(slash_command, guild_only)]
+#[poise::command(slash_command, guild_only, category = "Music")]
 pub async fn skip(ctx: Context<'_>) -> Result<(), Error> {
     let call = current_call(ctx).await?;
     let text = skip_queue(call.lock().await.queue())?;
@@ -335,7 +335,7 @@ pub async fn skip(ctx: Context<'_>) -> Result<(), Error> {
 }
 
 /// Show the current queue.
-#[poise::command(slash_command, guild_only)]
+#[poise::command(slash_command, guild_only, category = "Music")]
 pub async fn queue(ctx: Context<'_>) -> Result<(), Error> {
     let call = current_call(ctx).await?;
     let text = queue_message(call.lock().await.queue());
